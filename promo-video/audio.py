@@ -1,0 +1,62 @@
+"""Original score + sound design, 96 BPM: one bar = one scene (2.5 s)."""
+import numpy as np, sys
+from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.io import wavfile
+SR=48000; D=15.0; n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
+dry=np.zeros((n+SR*3,2)); wet=np.zeros_like(dry)
+f=lambda m:440*2**((m-69)/12); T=lambda d:np.arange(int(SR*d))/SR
+def put(x,t,g=1,pan=0,rv=.2):
+    if t<0: x=x[int(-t*SR):]; t=0
+    i=int(t*SR); s=np.c_[x*np.cos((pan+1)*np.pi/4),x*np.sin((pan+1)*np.pi/4)]*g*1.2; e=min(len(dry),i+len(s)); dry[i:e]+=s[:e-i]; wet[i:e]+=s[:e-i]*rv
+def filt(x,lo,hi): return sosfilt(butter(2,[lo,min(hi,SR/2-100)],'band',fs=SR,output='sos'),x)
+def marimba(m,d=.7):
+    t=T(d);w=2*np.pi*f(m);return (np.sin(w*t)*np.exp(-6*t)+.32*np.sin(3.93*w*t)*np.exp(-16*t)+.1*np.sin(9.2*w*t)*np.exp(-34*t))*np.minimum(1,t*900)
+def bell(m,d=1.6):
+    t=T(d);w=2*np.pi*f(m);return sum(a*np.sin(w*k*t)*np.exp(-c*t) for k,a,c in((1,.6,3),(2.76,.25,5),(5.4,.12,9)))*np.minimum(1,t*700)
+def pad(ms,d,cut):
+    t=T(d);x=sum(np.sin(2*np.pi*f(m)*dt*t+rg.random()*6+.0)*a for m in ms for dt,a in((1,.6),(1.004,.5),(.996,.5),(2.001,.16)));return sosfilt(butter(2,cut,'low',fs=SR,output='sos'),x)*np.minimum(1,t/.25)*np.minimum(1,(d-t)/.3)/len(ms)
+def bass(m,d):
+    t=T(d);w=2*np.pi*f(m)*t;return np.tanh(1.5*(np.sin(w)+.25*np.sin(2*w)))*np.minimum(1,t*200)*np.exp(-2.2*t)*np.minimum(1,(d-t)/.03)
+def kick(): t=T(.35);return np.sin(2*np.pi*(48*t+ 95/28*(1-np.exp(-28*t))))*np.exp(-9*t)+.2*rg.standard_normal(len(t))*np.exp(-400*t)
+def clap(): t=T(.25);x=filt(rg.standard_normal(len(t)),900,5200);return x*(np.exp(-22*t)+.6*np.exp(-300*np.abs(t-.012)))
+def hat(o=0): t=T(.12);return filt(rg.standard_normal(len(t)),7500,16000)*np.exp(-(22 if o else 60)*t)
+def pop(p=1): t=T(.12);return np.sin(2*np.pi*(420*p*t+900*p*t*t*3))*np.exp(-32*t)*np.minimum(1,t*1500)
+def thud(): t=T(.5);return np.sin(2*np.pi*(42*t+60/20*(1-np.exp(-20*t))))*np.exp(-8*t)+.35*filt(rg.standard_normal(len(t)),150,1400)*np.exp(-30*t)
+def whoosh(d=.75,up=1):
+    t=T(d);x=rg.standard_normal(len(t));o=np.zeros(len(t));e=np.sin(np.pi*np.clip(t/d,0,1))**2.4
+    for k,(lo,hi) in enumerate(((250,700),(600,1600),(1400,3600),(3000,8000))): o+=filt(x,lo,hi)*np.exp(-((t/d-.5)*5)**2*(.6+.5*k))*(1-.17*k)
+    return o*e
+# harmony: searching (Dm9, Bbmaj7, Gm9) -> rising (C) -> arrival (F)
+ch=[(50,[62,65,69,72,76]),(46,[62,65,69,70,74]),(43,[58,62,65,69,74]),(48,[64,67,71,72,76]),(53,[65,69,72,76,79]),(53,[65,69,72,77,81])]
+ch[3]=(48,[64,67,72,74,79])
+pat=[0,2,1,3,4,2,3,1]
+for b,(r,ms) in enumerate(ch):
+    t0=b*BAR; put(pad(ms[:4],BAR+.3,700 if b==2 else 1100+250*b),t0-.02,.2,0,.5)
+    if b!=5:
+        for k,p in enumerate(pat):
+            if b==3: break
+            put(marimba(ms[p]+(0 if b<4 else 0)),t0+k*B/2,.2*(1 if k%2==0 else .7),(-.4 if k%2 else .4),.35)
+    for q,l in (((0,.9),(1.5,.45),(2.5,.6)) if b not in(2,5) else ((0,2.2),)): put(bass(r-12 if r>45 else r,l),t0+q*B,.34,0,.02)
+    if b in(1,3,4):
+        for q in range(4): put(kick(),t0+q*B,.6,0,.03)
+        for q in(1,3): put(clap(),t0+q*B,.34 if b>1 else .22,.05,.25)
+        for q in range(8): put(hat(q%2),t0+q*B/2,.16 if q%2 else .1,.3,.05)
+    elif b==0:
+        for q in(0,2): put(kick(),t0+q*B,.5,0,.03)
+    elif b==2: put(kick(),t0,.7,0,.2)
+for b in range(1,6): w=whoosh(); put(w,b*BAR+.03-.375,.75,.0,.2)
+# text + object pops
+for b,ts in enumerate([[.02],[.2,.3,.38],[.2,.36],[.2,.36],[.2,.36],[.2,.3,.4]]):
+    for k,x in enumerate(ts): put(pop(1+.18*k),b*BAR+x,.2,-.2+.2*k,.2)
+for k in range(14): put(pop(2.4+.05*k)*.5,BAR+.12+k*.032,.09,-.5+k*.07,.1)               # maze walls
+for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),2*BAR+.2+x,.5,.1,.15)  # needle ticks
+put(bell(81),2*BAR+1.25,.16,0,.6); put(bell(86),2*BAR+1.4,.1,.2,.6)
+for k,m in enumerate((67,72,74,79,84)): x=3*BAR+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)   # one note per stair
+put(whoosh(.5),4*BAR+.625-.33,.45,.5,.1); put(thud(),4*BAR+.625,.8,0,.2)
+for k,m in enumerate((77,81,84,89,93)): put(bell(m,1.2),4*BAR+.66+k*.055,.12,-.5+k*.25,.6)
+put(thud(),5*BAR+.625,.75,0,.15); put(clap(),5*BAR+.625,.2,0,.4); put(pop(1.5),5*BAR+.92,.3,0,.3); put(marimba(84),5*BAR+.9375,.35,0,.4)
+for k,m in enumerate((65,69,72,77,81,84)): put(marimba(m,1.4),5*BAR+1.25+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2),5*BAR+1.25+k*.035,.07,.5-.2*k,.7)
+ir=rg.standard_normal((int(SR*1.5),2))*np.exp(-np.arange(int(SR*1.5))/SR*4.2)[:,None]; ir=sosfilt(butter(1,[300,6500],'band',fs=SR,output='sos'),ir,axis=0); ir/=np.sqrt((ir**2).sum(0))
+mix=dry+.55*np.c_[fftconvolve(wet[:,0],ir[:,0]),fftconvolve(wet[:,1],ir[:,1])][:len(dry)]
+mix=mix[:n]; mix/=np.abs(mix).max()/1.6; mix=np.tanh(mix)*.88; e=np.ones(n); k=int(.35*SR); e[-k:]=np.cos(np.linspace(0,np.pi/2,k))**1; mix*=e[:,None]
+wavfile.write(sys.argv[1],SR,(mix*32767).astype(np.int16)); print('peak',np.abs(mix).max(),'rms per bar',[round(float(20*np.log10(np.sqrt((mix[int(b*2.5*SR):int((b+1)*2.5*SR)]**2).mean()))),1) for b in range(6)])

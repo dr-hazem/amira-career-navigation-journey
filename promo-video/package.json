@@ -1,0 +1,6 @@
+{
+  "name": "career-doctor-promo",
+  "private": true,
+  "scripts": { "build": "bash build.sh" },
+  "dependencies": { "three": "0.180.0", "playwright": "1.63.0" }
+}
