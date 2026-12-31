@@ -120,7 +120,7 @@ line(QS?'d1':'k1',4,M.navy,8.9,{max:1.5,ry:.1});line(QS?'d2':'w3b',4,M.azure,7.3
 line('q1',5,M.white,8.3,{w:5.2,max:1.6,ry:.1});line('q2',5,M.orange,6.5,{max:1.9,ry:.1,at:.3});
 line('n3',6,M.navy,8.4,{w:5.1,max:1.5,ry:-.12});line(CR?'n4x':'n4',6,M.orange,6.7,{w:5.4,max:1.75,ry:-.12,at:.3});
 line('s5a',7,M.navy,8.15,{max:1.6,ry:.1});line('s5b',7,M.azure,6.2,{max:1.8,ry:.1,at:.3});
-if(CR){line('t1',8,M.navy,8.7,{at:.12});line('t2',8,M.orange,6.95,{at:.24});line('nm',8,M.navy,5.35,{w:5.3,at:.7})}else{line('y1',8,M.navy,8.75,{max:1.35,at:.12});line('y2',8,M.orange,7.1,{w:4.7,max:2,at:.24});line('y3',8,M.red,5.6,{w:4.9,at:.42});line('nm',8,M.navy,4.5,{w:5.6,at:.7})}
+if(CR){line('t1',8,M.navy,8.7,{at:.12});line('t2',8,M.orange,6.95,{at:.24});line('nm',8,M.navy,5.35,{w:5.3,at:.7});line('as',8,M.navy,4.7,{w:5.3,at:.8})}else{line('y1',8,M.navy,8.75,{max:1.35,at:.12});line('y2',8,M.orange,7.1,{w:4.7,max:2,at:.24});line('y3',8,M.red,5.6,{w:4.9,at:.42});line('nm',8,M.navy,4.5,{w:5.6,at:.7})}
 }else if(!XR){
 line('s1a',0,M.navy,8.05,{at:-.6,max:1.6,ry:.12});line('s1b',0,M.orange,5.95,{w:5.1,at:-.45,ry:.12});
 line('s2a',1,M.navy,7.8,{w:5.1,ry:-.1});line('s2b',1,M.orange,6.15,{w:5.4,ry:-.1,at:.3});
@@ -413,9 +413,9 @@ function setTime(t,jx,jy,lens,lj){
  cam.position.copy(c.p);cam.up.set(0,1,0);cam.lookAt(c.l);cam.rotateZ(c.r);const D=c.p.distanceTo(c.l),q=cam.quaternion.clone();cam.position.add(V(lens[0],lens[1],0).applyQuaternion(q));
  cam.setViewOffset(W,H,jx+(QS?W*.215:0),jy,W,H);cam.updateProjectionMatrix();const pm=cam.projectionMatrix.elements;pm[8]-=lens[0]/D*pm[0];pm[9]-=lens[1]/D*pm[5];cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();cam.updateMatrixWorld();
  // text pops; carousel pages set the headline in one row
- const page=l=>{const g=l.g;g.rotation.y=0;g.visible=!['v3c','v3d'].includes(l.id);if(l.id=='nm')return;
+ const page=l=>{const g=l.g;g.rotation.y=0;g.visible=!['v3c','v3d'].includes(l.id);if(l.id=='nm'||l.id=='as')return;
   const small=l.id=='v3a',first=small||l==lines.find(q=>q.i==l.i),film=l.i==I.hu;g.scale.setScalar(Math.min((film?6.3:7.2)/TX[l.id].width,small?1.05:l.i==I.l3?1.72:first?1.62:1.85)/l.s);g.position.y=l.i==I.l3?(small?9.12:7.72):first?8.8:film?7:6.62;if(QS){g.scale.setScalar((first?1.55:1.95)/l.s);g.position.set(7.42,first?4.95:2.55,.4)}};
- for(const l of lines){if(!st[l.i].visible)continue;const lt=t-START[l.i];if(CR)page(l);l.ws.forEach((m,k)=>{const u=prog(lt,l.at+k*.1,.42),e=back(u,2.1);m.scale.setScalar(Math.max(1e-4,l.s*e));m.position.y=(1-outCubic(u))*-1.5+.05*Math.sin(t*2.4+k+l.y);m.rotation.x=(1-outCubic(u))*-1.4;m.rotation.y=.05*Math.sin(t*1.7+l.y)})}
+ for(const l of lines){if(!st[l.i].visible)continue;const lt=t-START[l.i];if(CR)page(l);l.ws.forEach((m,k)=>{const u=prog(lt,l.at+k*.1,.42),e=back(u,2.1);m.scale.setScalar(Math.max(1e-4,l.s*e));m.position.y=(1-outCubic(u))*-1.5+(l.id=='as'?0:.05)*Math.sin(t*2.4+k+l.y);m.rotation.x=(1-outCubic(u))*-1.4;m.rotation.y=.05*Math.sin(t*1.7+l.y)})}
  // 1
  if(S.sg.visible)boards.forEach(b=>{b.p.rotation.y=b.yaw+.3*Math.sin(t*(2.6+b.k*.5)+b.k*1.9)+(b.k%2?-1:1)*2.4*Math.exp(-4.5*(t+.34))});
  // 2
