@@ -13,7 +13,10 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 LINES = {  # id: (text)
  's1a':'تايه في','s1b':'شغلك؟','s2a':'كل الطرق','s2b':'شبه بعض','s3a':'محتاج','s3b':'بوصلة',
  's4a':'خطوة','s4b':'بخطوة','s5a':'توصل','s5b':'لهدفك','s6a':'The Career','s6b':'Doctor','s6c':'ابدأ رحلتك',
- 'b1':'وظيفة','b2':'فريلانس','b3':'ماستر','b4':'كورس','cn':'ش','cs':'ج','ce':'ق','cw':'غ'}
+ 'b1':'وظيفة','b2':'فريلانس','b3':'ماستر','b4':'كورس','cn':'ش','cs':'ج','ce':'ق','cw':'غ',
+ 'nm':'Dr. Hazem Emad El Dein',
+ 'y1':'تابع','y2':'X-Ray','y3':'على اليوتيوب',
+ 'w1a':'كل دي','w1b':'وسائل','w2a':'الأصل','w2b':'تحت السطح','w3a':'نكشف','w3b':'اللي جواك','w4a':'ونوجهك','w4b':'زي البوصلة'}
 f = instantiateVariableFont(TTFont(SRC), {'wght':800}); f.save('fonts/bold.ttf')
 f = TTFont('fonts/bold.ttf'); gs = f.getGlyphSet(); order = f.getGlyphOrder(); upm = f['head'].unitsPerEm
 hbf = hb.Font(hb.Face(open('fonts/bold.ttf','rb').read()))

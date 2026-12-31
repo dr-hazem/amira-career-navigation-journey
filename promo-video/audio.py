@@ -2,7 +2,8 @@
 import numpy as np, sys
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
-SR=48000; D=15.0; n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
+XR=len(sys.argv)>2 and sys.argv[2]=='xray'
+SR=48000; D=18.8 if XR else 15.0; n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
 dry=np.zeros((n+SR*3,2)); wet=np.zeros_like(dry)
 f=lambda m:440*2**((m-69)/12); T=lambda d:np.arange(int(SR*d))/SR
 def put(x,t,g=1,pan=0,rv=.2):
@@ -26,37 +27,77 @@ def whoosh(d=.75,up=1):
     t=T(d);x=rg.standard_normal(len(t));o=np.zeros(len(t));e=np.sin(np.pi*np.clip(t/d,0,1))**2.4
     for k,(lo,hi) in enumerate(((250,700),(600,1600),(1400,3600),(3000,8000))): o+=filt(x,lo,hi)*np.exp(-((t/d-.5)*5)**2*(.6+.5*k))*(1-.17*k)
     return o*e
-# harmony: searching (Dm9, Bbmaj7, Gm9) -> rising (C) -> arrival (F)
-ch=[(50,[62,65,69,72,76]),(46,[62,65,69,70,74]),(43,[58,62,65,69,74]),(48,[64,67,71,72,76]),(53,[65,69,72,76,79]),(53,[65,69,72,77,81])]
-ch[3]=(48,[64,67,72,74,79])
-pat=[0,2,1,3,4,2,3,1]
-for b,(r,ms) in enumerate(ch):
-    t0=b*BAR; put(pad(ms[:4],BAR+.3,700 if b==2 else 1100+250*b),t0-.02,.2,0,.5)
-    if b!=5:
-        for k,p in enumerate(pat):
-            if b==3: break
-            put(marimba(ms[p]+(0 if b<4 else 0)),t0+k*B/2,.2*(1 if k%2==0 else .7),(-.4 if k%2 else .4),.35)
-    for q,l in (((0,.9),(1.5,.45),(2.5,.6)) if b not in(2,5) else ((0,2.2),)): put(bass(r-12 if r>45 else r,l),t0+q*B,.34,0,.02)
-    if b in(1,3,4):
-        for q in range(4): put(kick(),t0+q*B,.6,0,.03)
-        for q in(1,3): put(clap(),t0+q*B,.34 if b>1 else .22,.05,.25)
-        for q in range(8): put(hat(q%2),t0+q*B/2,.16 if q%2 else .1,.3,.05)
-    elif b==0:
-        for q in(0,2): put(kick(),t0+q*B,.5,0,.03)
-    elif b==2: put(kick(),t0,.7,0,.2)
-for b in range(1,6): w=whoosh(); put(w,b*BAR+.03-.375,.75,.0,.2)
-# text + object pops
-for b,ts in enumerate([[.02],[.2,.3,.38],[.2,.36],[.2,.36],[.2,.36],[.2,.3,.4]]):
-    for k,x in enumerate(ts): put(pop(1+.18*k),b*BAR+x,.2,-.2+.2*k,.2)
-for k in range(14): put(pop(2.4+.05*k)*.5,BAR+.12+k*.032,.09,-.5+k*.07,.1)               # maze walls
-for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),2*BAR+.2+x,.5,.1,.15)  # needle ticks
-put(bell(81),2*BAR+1.25,.16,0,.6); put(bell(86),2*BAR+1.4,.1,.2,.6)
-for k,m in enumerate((67,72,74,79,84)): x=3*BAR+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)   # one note per stair
-put(whoosh(.5),4*BAR+.625-.33,.45,.5,.1); put(thud(),4*BAR+.625,.8,0,.2)
-for k,m in enumerate((77,81,84,89,93)): put(bell(m,1.2),4*BAR+.66+k*.055,.12,-.5+k*.25,.6)
-put(thud(),5*BAR+.625,.75,0,.15); put(clap(),5*BAR+.625,.2,0,.4); put(pop(1.5),5*BAR+.92,.3,0,.3); put(marimba(84),5*BAR+.9375,.35,0,.4)
-for k,m in enumerate((65,69,72,77,81,84)): put(marimba(m,1.4),5*BAR+1.25+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2),5*BAR+1.25+k*.035,.07,.5-.2*k,.7)
+def heart(g=1): t=T(.3);return g*np.sin(2*np.pi*(38*t+40/30*(1-np.exp(-30*t))))*np.exp(-13*t)
+def scan(d=1.35):
+    t=T(d);e=np.sin(np.pi*t/d)**.6;return e*(.5*np.sin(2*np.pi*(180*t+60*t*t))+.25*np.sin(2*np.pi*120*t)+.5*filt(rg.standard_normal(len(t)),2200,5200)*(.6+.4*np.sin(2*np.pi*31*t)))
+def score_xray():
+    """means -> under the surface -> inside -> compass -> steps -> goal -> follow (last scene 3.8 s)."""
+    ch=[(50,[62,65,69,72,76]),(46,[62,65,69,70,74]),(43,[58,62,65,69,74]),(45,[60,64,67,72,76]),(48,[64,67,72,74,79]),(46,[65,69,70,74,77]),(53,[65,69,72,77,81])]; pat=[0,2,1,3,4,2,3,1]
+    for b,(r,ms) in enumerate(ch):
+        t0=b*BAR; L=3.75 if b==6 else BAR; put(pad(ms[:4],L+.3,[1000,700,600,1100,1500,1900,2100][b]),t0-.02,.21,0,.5)
+        if b in(0,3,5):
+            for k,p in enumerate(pat): put(marimba(ms[p]),t0+k*B/2,.2*(1 if k%2==0 else .7),(-.4 if k%2 else .4),.35)
+        if b in(1,2):
+            for k,p in enumerate((0,2,3,1)): put(bell(ms[p],1.8),t0+k*B+.02,.08,(-.5 if k%2 else .5),.8)
+        for z,l in (((0,2.2),) if b in(1,2) else ((0,.9),(1.5,.45),(2.5,.6))): put(bass(r-12 if r>45 else r,l),t0+z*B,.34,0,.02)
+        if b in(3,4,5,6):
+            for z in range(4 if b<6 else 3): put(kick(),t0+z*B,.55,0,.03)
+            for z in((1,3) if b<6 else (1,)): put(clap(),t0+z*B,.3 if b>3 else .2,.05,.25)
+            for z in range(8 if b<6 else 4): put(hat(z%2),t0+z*B/2,.15 if z%2 else .1,.3,.05)
+        elif b==0:
+            for z in(0,2): put(kick(),t0+z*B,.5,0,.03)
+        put(scan(),t0+.3,.05 if b!=2 else .12,0,.25)
+        if b: put(whoosh(),t0+.03-.375,.7,0,.2)
+        for k,x in enumerate((.2,.36) if b else (.02,)): put(pop(1+.18*k),t0+x,.2,-.2+.2*k,.2)
+    # dive: splash at the waterline, bubbles, the core lights up
+    t=T(.9); put(filt(rg.standard_normal(len(t)),300,2600)*np.exp(-5*t)*np.minimum(1,t*60),BAR+.72,.5,.1,.5); put(thud(),BAR+.74,.35,0,.4)
+    for k in range(12): put(pop(.7+rg.random()*1.1)*.7,BAR+.95+k*.11+rg.random()*.05,.12,rg.random()*1.4-.7,.6)
+    for k,m in enumerate((74,81,86)): put(bell(m,2),BAR+1.6+k*.06,.13,-.3+.3*k,.8)
+    # heartbeat, stronger once the arrow reaches the heart
+    for z in range(4): g=.35 if z<3 else .8; put(heart(),2*BAR+z*B,g,0,.1); put(heart(.7),2*BAR+z*B+.175,g,0,.1)
+    for k,m in enumerate((70,77,82)): put(bell(m,2),2*BAR+1.62+k*.05,.13,-.3+.3*k,.8)
+    for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),3*BAR+.2+x,.5,.1,.15)
+    put(bell(81),3*BAR+1.25,.16,0,.6); put(bell(84),3*BAR+1.4,.1,.2,.6)
+    for k,m in enumerate((67,72,74,79,84)): x=4*BAR+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)
+    put(whoosh(.5),5*BAR+.625-.33,.45,.5,.1); put(thud(),5*BAR+.625,.8,0,.2)
+    for k,m in enumerate((77,81,84,89,93)): put(bell(m,1.2),5*BAR+.66+k*.055,.12,-.5+k*.25,.6)
+    # the tap on play
+    x=6*BAR+1.25; put(pop(1.6),x,.5,0,.2); put(clap(),x,.18,0,.4); put(thud(),x,.45,0,.15)
+    for k,m in enumerate((65,69,72,77,81,84)): put(marimba(m,1.4),x+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2.2),x+k*.035,.07,.5-.2*k,.7)
+    for k in(2,3): put(marimba((81,84)[k-2],1.2),6*BAR+k*B*1.0+.625,.16,.2,.5)
+def score_colour():
+    # harmony: searching (Dm9, Bbmaj7, Gm9) -> rising (C) -> arrival (F)
+    ch=[(50,[62,65,69,72,76]),(46,[62,65,69,70,74]),(43,[58,62,65,69,74]),(48,[64,67,71,72,76]),(53,[65,69,72,76,79]),(53,[65,69,72,77,81])]
+    ch[3]=(48,[64,67,72,74,79])
+    pat=[0,2,1,3,4,2,3,1]
+    for b,(r,ms) in enumerate(ch):
+        t0=b*BAR; put(pad(ms[:4],BAR+.3,700 if b==2 else 1100+250*b),t0-.02,.2,0,.5)
+        if b!=5:
+            for k,p in enumerate(pat):
+                if b==3: break
+                put(marimba(ms[p]+(0 if b<4 else 0)),t0+k*B/2,.2*(1 if k%2==0 else .7),(-.4 if k%2 else .4),.35)
+        for q,l in (((0,.9),(1.5,.45),(2.5,.6)) if b not in(2,5) else ((0,2.2),)): put(bass(r-12 if r>45 else r,l),t0+q*B,.34,0,.02)
+        if b in(1,3,4):
+            for q in range(4): put(kick(),t0+q*B,.6,0,.03)
+            for q in(1,3): put(clap(),t0+q*B,.34 if b>1 else .22,.05,.25)
+            for q in range(8): put(hat(q%2),t0+q*B/2,.16 if q%2 else .1,.3,.05)
+        elif b==0:
+            for q in(0,2): put(kick(),t0+q*B,.5,0,.03)
+        elif b==2: put(kick(),t0,.7,0,.2)
+    for b in range(1,6): w=whoosh(); put(w,b*BAR+.03-.375,.75,.0,.2)
+    # text + object pops
+    for b,ts in enumerate([[.02],[.2,.3,.38],[.2,.36],[.2,.36],[.2,.36],[.2,.3,.4]]):
+        for k,x in enumerate(ts): put(pop(1+.18*k),b*BAR+x,.2,-.2+.2*k,.2)
+    for k in range(14): put(pop(2.4+.05*k)*.5,BAR+.12+k*.032,.09,-.5+k*.07,.1)               # maze walls
+    for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),2*BAR+.2+x,.5,.1,.15)  # needle ticks
+    put(bell(81),2*BAR+1.25,.16,0,.6); put(bell(86),2*BAR+1.4,.1,.2,.6)
+    for k,m in enumerate((67,72,74,79,84)): x=3*BAR+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)   # one note per stair
+    put(whoosh(.5),4*BAR+.625-.33,.45,.5,.1); put(thud(),4*BAR+.625,.8,0,.2)
+    for k,m in enumerate((77,81,84,89,93)): put(bell(m,1.2),4*BAR+.66+k*.055,.12,-.5+k*.25,.6)
+    put(thud(),5*BAR+.625,.75,0,.15); put(clap(),5*BAR+.625,.2,0,.4); put(pop(1.5),5*BAR+.92,.3,0,.3); put(marimba(84),5*BAR+.9375,.35,0,.4)
+    for k,m in enumerate((65,69,72,77,81,84)): put(marimba(m,1.4),5*BAR+1.25+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2),5*BAR+1.25+k*.035,.07,.5-.2*k,.7)
+score_xray() if XR else score_colour()
 ir=rg.standard_normal((int(SR*1.5),2))*np.exp(-np.arange(int(SR*1.5))/SR*4.2)[:,None]; ir=sosfilt(butter(1,[300,6500],'band',fs=SR,output='sos'),ir,axis=0); ir/=np.sqrt((ir**2).sum(0))
 mix=dry+.55*np.c_[fftconvolve(wet[:,0],ir[:,0]),fftconvolve(wet[:,1],ir[:,1])][:len(dry)]
 mix=mix[:n]; mix/=np.abs(mix).max()/1.6; mix=np.tanh(mix)*.88; e=np.ones(n); k=int(.35*SR); e[-k:]=np.cos(np.linspace(0,np.pi/2,k))**1; mix*=e[:,None]
-wavfile.write(sys.argv[1],SR,(mix*32767).astype(np.int16)); print('peak',np.abs(mix).max(),'rms per bar',[round(float(20*np.log10(np.sqrt((mix[int(b*2.5*SR):int((b+1)*2.5*SR)]**2).mean()))),1) for b in range(6)])
+wavfile.write(sys.argv[1],SR,(mix*32767).astype(np.int16)); print('peak',np.abs(mix).max(),'rms per bar',[round(float(20*np.log10(np.sqrt((mix[int(b*2.5*SR):int((b+1)*2.5*SR)]**2).mean()))),1) for b in range(int(D/2.5))])

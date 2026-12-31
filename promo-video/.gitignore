@@ -1,8 +1,8 @@
 node_modules/
-frames/
+frames*/
 stills/
 text.json
-music.wav
+music*.wav
 fonts/bold.ttf
 __pycache__/
 *.log

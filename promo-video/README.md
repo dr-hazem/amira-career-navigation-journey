@@ -1,17 +1,26 @@
 <div dir="rtl">
 
-# فيديو The Career Doctor (نسخة تجريبية، 15 ثانية)
+# فيديوهات 3D بالكود
 
-فيديو 3D بمقاس 1080×1920 و30 فريم في الثانية، كله معمول بالكود: Three.js للمشاهد، HarfBuzz للحروف العربي، وPython للموسيقى والمؤثرات.
+| النسخة | الملف | المدة | القصة |
+|---|---|---|---|
+| ملونة | `career-doctor-promo.mp4` | 15 ثانية | The Career Doctor، ابدأ رحلتك |
+| أشعة X-Ray | `xray-promo.mp4` | 18.8 ثانية | الوسايل، ثم اللي تحت السطح، ثم البوصلة، ثم تابع X-Ray |
+
+المقاس 1080×1920 و30 فريم في الثانية. المشاهد بـThree.js، والحروف العربي بـHarfBuzz، والموسيقى والمؤثرات بـPython.
+
+في نسخة الأشعة كل مجسم بيتصوّر حسب سُمكه وكثافته، فاللي جواه بيبان زي فيلم الأشعة الحقيقي.
 
 ## تعدّل إيه وفين
 
 | عايز تغيّر | الملف |
 |---|---|
 | الجمل | `LINES` في أول `build_text.py` |
-| الألوان | `NAVY` و`ORANGE` و`moods` في `scene.js` |
+| ترتيب المشاهد | `KEY` في أول `scene.js` |
+| ألوان النسخة الملونة | `NAVY` و`ORANGE` و`moods` في `scene.js` |
+| ألوان الأشعة | دالة `film` في `scene.js` |
 | مكان الكلام وحجمه | سطور `line(...)` في `scene.js` |
-| الموسيقى والمؤثرات | `audio.py` |
+| الموسيقى والمؤثرات | `score_colour` و`score_xray` في `audio.py` |
 
 كل مشهد مدته 2.5 ثانية، يعني مازورة واحدة على سرعة 96 BPM.
 
@@ -24,19 +33,20 @@
 ```bash
 npm install && npx playwright install chromium
 pip install -r requirements.txt
-bash build.sh
+bash build.sh        # الملونة
+bash build.sh xray   # الأشعة
 ```
 
 <div dir="rtl">
 
-لو عدّلت حاجة، امسح فولدر `frames` قبل ما تشغّل `build.sh`، لأنه بيكمّل على الفريمات الموجودة.
+لو عدّلت حاجة، امسح فولدر `frames-colour` أو `frames-xray` قبل ما تشغّل `build.sh`، لأنه بيكمّل على الفريمات الموجودة.
 
 لصورة سريعة من غير رندر كامل، بعد ما `text.json` يتعمل:
 
 </div>
 
 ```bash
-node render.js stills stills 1080 8 50,195,435
+LOOK=xray node render.js stills stills 1080 8 50,130,214,500
 ```
 
 <div dir="rtl">
