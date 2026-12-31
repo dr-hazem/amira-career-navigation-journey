@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # bash build.sh          -> colour version (15 s)
-# bash build.sh xray     -> X-ray version (18.8 s)
+# bash build.sh xray     -> X-ray version (21.3 s)
 # text meshes -> score -> frames (4 workers, resumable) -> MP4
 set -euo pipefail
 cd "$(dirname "$0")"
 LOOK="${1:-colour}"; export LOOK
-if [ "$LOOK" = xray ]; then N=564; OUT=xray-promo.mp4; else N=450; OUT=career-doctor-promo.mp4; fi
+if [ "$LOOK" = xray ]; then N=638; OUT=xray-promo.mp4; else N=450; OUT=career-doctor-promo.mp4; fi
 python3 build_text.py fonts/BalooBhaijaan2.ttf text.json
 python3 audio.py "music-$LOOK.wav" "$LOOK"
 pids=(); for k in 0 1 2 3; do node render.js range "frames-$LOOK" 1080 $k $N 4 & pids+=($!); done

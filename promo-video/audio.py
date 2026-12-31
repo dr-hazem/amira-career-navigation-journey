@@ -3,7 +3,7 @@ import numpy as np, sys
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
 XR=len(sys.argv)>2 and sys.argv[2]=='xray'
-SR=48000; D=18.8 if XR else 15.0; n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
+SR=48000; D=21.3 if XR else 15.0; n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
 dry=np.zeros((n+SR*3,2)); wet=np.zeros_like(dry)
 f=lambda m:440*2**((m-69)/12); T=lambda d:np.arange(int(SR*d))/SR
 def put(x,t,g=1,pan=0,rv=.2):
@@ -31,22 +31,23 @@ def heart(g=1): t=T(.3);return g*np.sin(2*np.pi*(38*t+40/30*(1-np.exp(-30*t))))*
 def scan(d=1.35):
     t=T(d);e=np.sin(np.pi*t/d)**.6;return e*(.5*np.sin(2*np.pi*(180*t+60*t*t))+.25*np.sin(2*np.pi*120*t)+.5*filt(rg.standard_normal(len(t)),2200,5200)*(.6+.4*np.sin(2*np.pi*31*t)))
 def score_xray():
-    """means -> under the surface -> inside -> compass -> steps -> goal -> follow (last scene 3.8 s)."""
+    """lost -> under the surface -> inside (5 s) -> compass -> next step -> goal -> follow (3.8 s)."""
+    S0=[0,2.5,5,10,12.5,15,17.5]
     ch=[(50,[62,65,69,72,76]),(46,[62,65,69,70,74]),(43,[58,62,65,69,74]),(45,[60,64,67,72,76]),(48,[64,67,72,74,79]),(46,[65,69,70,74,77]),(53,[65,69,72,77,81])]; pat=[0,2,1,3,4,2,3,1]
     for b,(r,ms) in enumerate(ch):
-        t0=b*BAR; L=3.75 if b==6 else BAR; put(pad(ms[:4],L+.3,[1000,700,600,1100,1500,1900,2100][b]),t0-.02,.21,0,.5)
+        t0=S0[b]; L={2:5,6:3.75}.get(b,BAR); put(pad(ms[:4],L+.3,[1000,700,600,1100,1500,1900,2100][b]),t0-.02,.21,0,.5)
         if b in(0,3,5):
             for k,p in enumerate(pat): put(marimba(ms[p]),t0+k*B/2,.2*(1 if k%2==0 else .7),(-.4 if k%2 else .4),.35)
         if b in(1,2):
-            for k,p in enumerate((0,2,3,1)): put(bell(ms[p],1.8),t0+k*B+.02,.08,(-.5 if k%2 else .5),.8)
-        for z,l in (((0,2.2),) if b in(1,2) else ((0,.9),(1.5,.45),(2.5,.6))): put(bass(r-12 if r>45 else r,l),t0+z*B,.34,0,.02)
+            for k,p in enumerate((0,2,3,1)*(2 if b==2 else 1)): put(bell(ms[p],1.8),t0+k*B+.02,.08,(-.5 if k%2 else .5),.8)
+        for z,l in (((0,2.2),) if b==1 else ((0,2.2),(4,2.2)) if b==2 else ((0,.9),(1.5,.45),(2.5,.6))): put(bass(r-12 if r>45 else r,l),t0+z*B,.34,0,.02)
         if b in(3,4,5,6):
             for z in range(4 if b<6 else 3): put(kick(),t0+z*B,.55,0,.03)
             for z in((1,3) if b<6 else (1,)): put(clap(),t0+z*B,.3 if b>3 else .2,.05,.25)
             for z in range(8 if b<6 else 4): put(hat(z%2),t0+z*B/2,.15 if z%2 else .1,.3,.05)
         elif b==0:
             for z in(0,2): put(kick(),t0+z*B,.5,0,.03)
-        put(scan(),t0+.3,.05 if b!=2 else .12,0,.25)
+        put(scan(3.6 if b==2 else 1.35),t0+.3,.05 if b!=2 else .12,0,.25)
         if b: put(whoosh(),t0+.03-.375,.7,0,.2)
         for k,x in enumerate((.2,.36) if b else (.02,)): put(pop(1+.18*k),t0+x,.2,-.2+.2*k,.2)
     # dive: splash at the waterline, bubbles, the core lights up
@@ -54,17 +55,17 @@ def score_xray():
     for k in range(12): put(pop(.7+rg.random()*1.1)*.7,BAR+.95+k*.11+rg.random()*.05,.12,rg.random()*1.4-.7,.6)
     for k,m in enumerate((74,81,86)): put(bell(m,2),BAR+1.6+k*.06,.13,-.3+.3*k,.8)
     # heartbeat, stronger once the arrow reaches the heart
-    for z in range(4): g=.35 if z<3 else .8; put(heart(),2*BAR+z*B,g,0,.1); put(heart(.7),2*BAR+z*B+.175,g,0,.1)
-    for k,m in enumerate((70,77,82)): put(bell(m,2),2*BAR+1.62+k*.05,.13,-.3+.3*k,.8)
-    for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),3*BAR+.2+x,.5,.1,.15)
-    put(bell(81),3*BAR+1.25,.16,0,.6); put(bell(84),3*BAR+1.4,.1,.2,.6)
-    for k,m in enumerate((67,72,74,79,84)): x=4*BAR+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)
-    put(whoosh(.5),5*BAR+.625-.33,.45,.5,.1); put(thud(),5*BAR+.625,.8,0,.2)
-    for k,m in enumerate((77,81,84,89,93)): put(bell(m,1.2),5*BAR+.66+k*.055,.12,-.5+k*.25,.6)
+    for z in range(8): g=.3 if z<6 else .85; put(heart(),S0[2]+z*B,g,0,.1); put(heart(.7),S0[2]+z*B+.175,g,0,.1)
+    for k,m in enumerate((67,70,74,77,82)): x=S0[2]+1.25+k*B; put(marimba(m,1.2),x,.4,(.45,-.45)[k%2],.5); put(bell(m+12,1.6),x,.09,(.45,-.45)[k%2],.7); put(pop(1.2+.1*k),x-.05,.16,(.45,-.45)[k%2],.2)
+    for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),S0[3]+.2+x,.5,.1,.15)
+    put(bell(81),S0[3]+1.25,.16,0,.6); put(bell(84),S0[3]+1.4,.1,.2,.6)
+    for k,m in enumerate((67,72,74,79,84)): x=S0[4]+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)
+    put(whoosh(.5),S0[5]+.625-.33,.45,.5,.1); put(thud(),S0[5]+.625,.8,0,.2)
+    for k,m in enumerate((77,81,84,89,93)): put(bell(m,1.2),S0[5]+.66+k*.055,.12,-.5+k*.25,.6)
     # the tap on play
-    x=6*BAR+1.25; put(pop(1.6),x,.5,0,.2); put(clap(),x,.18,0,.4); put(thud(),x,.45,0,.15)
+    x=S0[6]+1.25; put(pop(1.6),x,.5,0,.2); put(clap(),x,.18,0,.4); put(thud(),x,.45,0,.15)
     for k,m in enumerate((65,69,72,77,81,84)): put(marimba(m,1.4),x+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2.2),x+k*.035,.07,.5-.2*k,.7)
-    for k in(2,3): put(marimba((81,84)[k-2],1.2),6*BAR+k*B*1.0+.625,.16,.2,.5)
+    for k in(2,3): put(marimba((81,84)[k-2],1.2),S0[6]+k*B*1.0+.625,.16,.2,.5)
 def score_colour():
     # harmony: searching (Dm9, Bbmaj7, Gm9) -> rising (C) -> arrival (F)
     ch=[(50,[62,65,69,72,76]),(46,[62,65,69,70,74]),(43,[58,62,65,69,74]),(48,[64,67,71,72,76]),(53,[65,69,72,76,79]),(53,[65,69,72,77,81])]

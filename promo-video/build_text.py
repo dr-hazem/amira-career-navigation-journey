@@ -16,7 +16,8 @@ LINES = {  # id: (text)
  'b1':'وظيفة','b2':'فريلانس','b3':'ماستر','b4':'كورس','cn':'ش','cs':'ج','ce':'ق','cw':'غ',
  'nm':'Dr. Hazem Emad El Dein',
  'y1':'تابع','y2':'X-Ray','y3':'على اليوتيوب',
- 'w1a':'كل دي','w1b':'وسائل','w2a':'الأصل','w2b':'تحت السطح','w3a':'نكشف','w3b':'اللي جواك','w4a':'ونوجهك','w4b':'زي البوصلة'}
+ 'b3x':'بيزنس','i1':'الوسائل','i2':'إنت','n1':'لخطوتك','n2':'الجاية',
+ 'h1':'تفكيرك','h2':'شخصيتك','h3':'عقليتك','h4':'اهتماماتك','h5':'قيمك','w2a':'الأصل','w2b':'تحت السطح','w3a':'نكشف','w3b':'اللي جواك','w4a':'ونوجهك','w4b':'زي البوصلة'}
 f = instantiateVariableFont(TTFont(SRC), {'wght':800}); f.save('fonts/bold.ttf')
 f = TTFont('fonts/bold.ttf'); gs = f.getGlyphSet(); order = f.getGlyphOrder(); upm = f['head'].unitsPerEm
 hbf = hb.Font(hb.Face(open('fonts/bold.ttf','rb').read()))
