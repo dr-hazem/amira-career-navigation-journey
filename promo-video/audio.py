@@ -3,7 +3,7 @@ import numpy as np, sys
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
 MODE=sys.argv[2] if len(sys.argv)>2 else 'colour'; XR=MODE=='xray'
-SR=48000; D={'xray':21.3,'bright':28.8,'short':25.05}.get(MODE,15.0); n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
+SR=48000; D={'xray':21.3,'bright':28.8,'short':22.55}.get(MODE,15.0); n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
 dry=np.zeros((n+SR*3,2)); wet=np.zeros_like(dry)
 f=lambda m:440*2**((m-69)/12); T=lambda d:np.arange(int(SR*d))/SR
 def put(x,t,g=1,pan=0,rv=.2):
@@ -146,7 +146,7 @@ def score_colour():
     put(thud(),5*BAR+.625,.75,0,.15); put(clap(),5*BAR+.625,.2,0,.4); put(pop(1.5),5*BAR+.92,.3,0,.3); put(marimba(84),5*BAR+.9375,.35,0,.4)
     for k,m in enumerate((65,69,72,77,81,84)): put(marimba(m,1.4),5*BAR+1.25+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2),5*BAR+1.25+k*.035,.07,.5-.2*k,.7)
 def score_short():
-    """Night in D minor, dawn behind the compass, a riser, then daylight in C major with the X-ray."""
+    """Night in D minor, dawn in C major under the X-ray, a riser, then full daylight on "decide for yourself"."""
     put(pad([38,45,50],5.05,300),0,.3,0,.35); put(pad([62,65,69],2.6,800),0,.12,-.3,.6); put(pad([61,64,70],2.45,900),BAR,.14,.3,.6)
     for t0,m in ((0,38),(BAR,34)): put(bass(m,2.3),t0,.24,0,.05)
     for k in range(16): put(filt(rg.standard_normal(1100),2600,7500)*np.exp(-np.arange(1100)/130),k*B/2,.32+.03*k,(-.5,.5)[k%2],.35)   # clock
@@ -154,18 +154,18 @@ def score_short():
     for k,m in ((0,74),(1.5,69),(2.5,65),(4,73),(5,70),(5.5,67),(6,64),(6.5,70),(7,73)): put(marimba(m,1.3),k*B+.02,.24,(-.4,.4)[int(k)%2],.75); put(bell(m,2),k*B+.02,.04,(.4,-.4)[int(k)%2],.9)
     for k in range(14): put(pop(1.5+.03*k)*.5,BAR+.12+k*.032,.1,-.5+k*.07,.3)   # maze walls
     put(pop(.9),.02,.2,0,.3); put(pop(.95),BAR+.2,.2,-.2,.3); put(pop(1.1),BAR+.36,.2,.2,.3)
-    # dawn: one warm chord, a climbing line, the needle still searching
-    put(whoosh(.9),5-.45,.4,0,.3); put(thud(),5,.4,0,.3); put(pad([53,60,65,69],2.6,1300),4.98,.24,0,.5); put(bass(41,2.3),5,.26,0,.05)
-    for k,m in enumerate((65,69,72,76,77,81,84,88)): put(marimba(m,1.3),5+k*B/2,.15+.022*k,(-.4,.4)[k%2],.6); put(bell(m+12,1.6),5+k*B/2,.02+.007*k,(.4,-.4)[k%2],.8)
-    for d in (.2,.36): put(pop(1+d),5+d,.2,d-.3,.25)
+    # dawn: a warm chord and four soft steps that lead up to the first word
+    put(whoosh(.9),5-.45,.4,0,.3); put(thud(),5,.4,0,.3); put(pad([48,55,60,64],3.2,1300),4.98,.2,0,.5)
+    for k,m in enumerate((55,60,62,64)): put(marimba(m,1.3),5+k*B/2,.17+.03*k,(-.4,.4)[k%2],.6); put(bell(m+12,1.6),5+k*B/2,.02+.01*k,(.4,-.4)[k%2],.8)
     t=T(1.45); u=t/1.45; n_=rg.standard_normal(len(t))   # riser, cut dead just before the light
-    put((filt(n_,900,3000)*(1-u)+filt(n_,3000,11000)*u)*u**2.6*np.minimum(1,(1.45-t)/.012),7.48-1.45,.3,0,.15); put(np.sin(2*np.pi*(170*t+190*t**3))*u**2.2*np.minimum(1,(1.45-t)/.012),7.48-1.45,.14,0,.2)
-    # daylight
-    A=[7.5,13.75,16.25,18.75,21.25]; C_=(48,[60,64,67,72,76]); Am=(45,[60,64,67,69,72]); F=(41,[60,65,69,72,77]); G=(43,[59,62,67,71,74])
-    put(thud(),A[0],.95,0,.25); put(clap(),A[0],.3,0,.6)
-    for k,m in enumerate((60,64,67,72,76,79,84)): put(marimba(m,1.6),A[0]+k*.028,.3,-.5+.17*k,.5); put(bell(m+12,2.6),A[0]+k*.028,.08,.5-.17*k,.8)
-    for t0,c,n in ((7.5,C_,4),(10,Am,4),(12.5,G,2),(A[1],C_,4),(A[2],F,4),(A[3],G,4),(A[4],C_,4)): groove(t0,*c,n=n)
-    groove(23.75,*C_,last=True)
+    put((filt(n_,900,3000)*(1-u)+filt(n_,3000,11000)*u)*u**2.6*np.minimum(1,(1.45-t)/.012),11.23-1.45,.3,0,.15); put(np.sin(2*np.pi*(170*t+190*t**3))*u**2.2*np.minimum(1,(1.45-t)/.012),11.23-1.45,.14,0,.2)
+    # the backing opens up with the light: soft, then full, then the sun
+    A=[5,11.25,13.75,16.25,18.75]; C_=(48,[60,64,67,72,76]); Am=(45,[60,64,67,69,72]); F=(41,[60,65,69,72,77]); G=(43,[59,62,67,71,74])
+    put(thud(),A[1],.95,0,.25); put(clap(),A[1],.3,0,.6)
+    for k,m in enumerate((60,64,67,72,76,79,84)): put(marimba(m,1.6),A[1]+k*.028,.3,-.5+.17*k,.5); put(bell(m+12,2.6),A[1]+k*.028,.08,.5-.17*k,.8)
+    groove(5,*C_,quiet=True)
+    for t0,c,n in ((7.5,Am,4),(10,G,2),(A[1],C_,4),(A[2],F,4),(A[3],G,4),(A[4],C_,4)): groove(t0,*c,n=n)
+    groove(21.25,*C_,last=True)
     for x in (BAR,*A[1:]): put(whoosh(),x+.03-.375,.65,0,.2)
     for x in A:
         for k,d in enumerate((.2,.36)): put(pop(1+.18*k),x+d,.2,-.2+.2*k,.2)
@@ -174,8 +174,7 @@ def score_short():
     for k,m in enumerate((67,72,76,79,84,88)): x=A[0]+1.25+k*B; p=(.45,-.45,.45,-.45,.45,-.45)[k]; g=.44+.045*k; put(marimba(m,1.3),x,g,p,.5); put(marimba(m-12,1),x,.5*g,p,.3); put(bell(m+12,1.8),x,.09+.014*k,p,.7); put(pop(1.2+.12*k),x-.05,.18,p,.2)
     for k,m in enumerate((91,96,100,103)): put(bell(m,1.6),A[0]+4.375+.07+k*.07,.075,-.5+.33*k,.8)   # stars around the last one
     # the needle settles, one note per stair, the hit, the tap
-    for t0 in (5,A[1]):
-        for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),t0+.2+x,.4,.1,.15)
+    for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),A[1]+.2+x,.4,.1,.15)
     put(bell(84),A[1]+1.25,.16,0,.6); put(bell(88),A[1]+1.4,.1,.2,.6)
     for k,m in enumerate((65,69,72,77,81)): x=A[2]+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)
     put(whoosh(.5),A[3]+.625-.33,.45,.5,.1); put(thud(),A[3]+.625,.8,0,.2)

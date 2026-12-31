@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const [mode,out,w,...a]=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});
 // PAGE=1 renders 4:5 stills for the carousel
 // scene cuts get more sub-frames for smooth motion blur
-const CUTS=process.env.LOOK=='bright'?[2.5,5,7.5,12.5,17.5,20,22.5,25]:process.env.LOOK=='xray'?[2.5,5,10,12.5,15,17.5]:process.env.LOOK=='short'?[2.5,5,7.5,13.75,16.25,18.75,21.25]:[2.5,5,7.5,10,12.5];
+const CUTS=process.env.LOOK=='bright'?[2.5,5,7.5,12.5,17.5,20,22.5,25]:process.env.LOOK=='xray'?[2.5,5,10,12.5,15,17.5]:process.env.LOOK=='short'?[2.5,5,11.25,13.75,16.25,18.75]:[2.5,5,7.5,10,12.5];
 const T={'.js':'text/javascript','.html':'text/html','.json':'application/json'};
 const srv=http.createServer((q,r)=>{const p=path.join(__dirname,decodeURIComponent(q.url.split('?')[0]));if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r)}).listen(0,async()=>{
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:+w,height:Math.round(w*(process.env.PAGE?1.25:16/9))}});

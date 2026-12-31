@@ -2,12 +2,12 @@
 # bash build.sh          -> colour version (15 s)
 # bash build.sh xray     -> X-ray version (21.3 s)
 # bash build.sh bright   -> gold / navy / baby-blue version (28.8 s), X-ray only inside the film
-# bash build.sh short    -> the first story in those colours, with what the X-ray reveals, ending on the channel (25 s)
+# bash build.sh short    -> the first story in those colours, with what the X-ray reveals, ending on the channel (22.5 s)
 # text meshes -> score -> frames (4 workers, resumable) -> MP4
 set -euo pipefail
 cd "$(dirname "$0")"
 LOOK="${1:-colour}"; export LOOK
-if [ "$LOOK" = xray ]; then N=638; OUT=xray-promo.mp4; elif [ "$LOOK" = short ]; then N=750; OUT=xray-short-promo.mp4; elif [ "$LOOK" = bright ]; then N=863; OUT=xray-bright-promo.mp4; else N=450; OUT=career-doctor-promo.mp4; fi
+if [ "$LOOK" = xray ]; then N=638; OUT=xray-promo.mp4; elif [ "$LOOK" = short ]; then N=675; OUT=xray-short-promo.mp4; elif [ "$LOOK" = bright ]; then N=863; OUT=xray-bright-promo.mp4; else N=450; OUT=career-doctor-promo.mp4; fi
 python3 build_text.py fonts/BalooBhaijaan2.ttf text.json
 python3 audio.py "music-$LOOK.wav" "$LOOK"
 pids=(); for k in 0 1 2 3; do node render.js range "frames-$LOOK" 1080 $k $N 4 & pids+=($!); done
