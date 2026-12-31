@@ -2,7 +2,7 @@
  {"f": 45, "ink": "navy"},
  {"f": 136, "ink": "navy"},
  {"f": 207, "ink": "white"},
- {"f": 330, "ink": "white", "sub": ["الرضا والتميز في الحياة", "Fulfillment & Excellence in Life"]},
+ {"f": 330, "ink": "white", "sub": "Fulfillment &amp; Excellence in Life"},
  {"f": 512, "ink": "navy"},
  {"f": 585, "ink": "white"},
  {"f": 655, "ink": "navy"},

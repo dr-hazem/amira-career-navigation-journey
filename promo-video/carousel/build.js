@@ -10,10 +10,9 @@ const html=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><titl
 section{zoom:calc(1152/1080);position:relative;width:1080px;height:1350px;overflow:hidden;break-after:page}section:last-child{break-after:auto}
 section>img{position:absolute;inset:0;width:100%;height:100%}
 .navy{color:#0c2a63}.white{color:#fff}
-.sub{position:absolute;inset-inline:40px;top:358px;text-align:center;color:#fff;font-family:P;font-weight:700;font-size:70px;line-height:1.28;text-shadow:0 3px 14px rgba(8,28,74,.55)}
-.sub span{display:block;margin-top:16px;font-size:56px}
+.sub{position:absolute;inset-inline:40px;top:388px;text-align:center;color:#fff;font-family:P;font-weight:700;font-size:64px;line-height:1.2;text-shadow:0 3px 14px rgba(8,28,74,.55)}
 footer{position:absolute;inset-inline:56px;bottom:26px;display:flex;justify-content:space-between;font-size:32px;font-weight:600;line-height:1.2}
-</style>${P.map((p,i)=>`<section class="${p.ink}"><img src="${img(p)}" alt="">${p.sub?`<p class="sub">${p.sub[0]}<span dir="ltr">${p.sub[1]}</span></p>`:''}<footer>${p.cta?'<span></span>':'<span dir="ltr">Dr. Hazem Emad El Dein</span>'}<span dir="ltr">${i+1} / ${P.length}</span></footer></section>`).join('')}</html>`;
+</style>${P.map((p,i)=>`<section class="${p.ink}"><img src="${img(p)}" alt="">${p.sub?`<p class="sub" dir="ltr">${p.sub}</p>`:''}<footer>${p.cta?'<span></span>':'<span dir="ltr">Dr. Hazem Emad El Dein</span>'}<span dir="ltr">${i+1} / ${P.length}</span></footer></section>`).join('')}</html>`;
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1152,height:1440},deviceScaleFactor:2});await p.setContent(html);await p.evaluate(()=>document.fonts.ready);
  await p.pdf({path:out,width:'12in',height:'15in',printBackground:true,preferCSSPageSize:true});
  if(png){fs.mkdirSync(png,{recursive:true});const s=await p.$$('section');for(let i=0;i<s.length;i++)await s[i].screenshot({path:path.join(png,`slide-${i+1}.png`)})}

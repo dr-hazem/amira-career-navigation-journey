@@ -2,7 +2,6 @@ node_modules/
 frames*/
 stills/
 text.json
-person.json
 music*.wav
 fonts/bold.ttf
 __pycache__/

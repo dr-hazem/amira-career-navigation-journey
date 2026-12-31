@@ -106,4 +106,8 @@ for id_,text in LINES.items():
     for it in items: it['x']-=width/2
     if rtl: items.reverse()
     out[id_]=dict(width=width,words=items); print(id_,round(width,2),[i['n'] for i in items])
+# a balloon star in the same style as the letters (radius .5)
+a = np.arange(10)*np.pi/5+np.pi/2; r = np.where(np.arange(10)%2, .262, .5)
+p,n,i = inflate(Polygon(np.c_[r*np.cos(a), r*np.sin(a)]).buffer(-.05).buffer(.095).buffer(-.045), 1.02)
+out['star'] = dict(width=1, words=[dict(word='', x=0, adv=1, pos=b64(p,'<f4'), nor=b64(n,'<f4'), idx=b64(i,'<u4'), n=len(p))])
 json.dump(out,open(OUT,'w'),ensure_ascii=False)
