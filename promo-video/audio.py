@@ -3,7 +3,7 @@ import numpy as np, sys
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
 MODE=sys.argv[2] if len(sys.argv)>2 else 'colour'; XR=MODE=='xray'
-SR=48000; D={'xray':21.3,'bright':28.8,'short':16.3}.get(MODE,15.0); n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
+SR=48000; D={'xray':21.3,'bright':28.8,'short':25.05}.get(MODE,15.0); n=int(SR*D); B=.625; BAR=2.5; rg=np.random.default_rng(4)
 dry=np.zeros((n+SR*3,2)); wet=np.zeros_like(dry)
 f=lambda m:440*2**((m-69)/12); T=lambda d:np.arange(int(SR*d))/SR
 def put(x,t,g=1,pan=0,rv=.2):
@@ -68,19 +68,19 @@ def score_xray():
     for k in(2,3): put(marimba((81,84)[k-2],1.2),S0[6]+k*B*1.0+.625,.16,.2,.5)
 def pluck(m,d=.9):   # ukulele-like string
     t=T(d);w=2*np.pi*f(m);return sum(np.sin(w*k*t+.3*k)*np.exp(-(3.2+1.9*k)*t)/k**1.25 for k in range(1,8))*np.minimum(1,t*1200)*.6
-def groove(t0,r,ms,quiet=False,last=False):   # one sunny bar
+def groove(t0,r,ms,quiet=False,last=False,n=4):   # one sunny bar, or its first n beats
     pat=[0,2,3,1,4,2,3,1]
-    L=1.25 if last else BAR; put(pad(ms[:4],L+.3,1500 if quiet else 2300),t0-.02,.17,0,.5)
+    L=1.25 if last else BAR*n/4; put(pad(ms[:4],L+.3,1500 if quiet else 2300),t0-.02,.17,0,.5)
     for z,l in (((0,2.2),) if quiet or last else ((0,.7),(.75,.4),(1.5,.5),(2,.7),(3,.5),(3.5,.35))):
-        put(bass(r+(7 if z in(2,3) and not quiet else 0),l),t0+z*B,.3,0,.02)
+        if z<n: put(bass(r+(7 if z in(2,3) and not quiet else 0),l),t0+z*B,.3,0,.02)
     if last: return
-    for k in range(8): put(marimba(ms[pat[k]]+(12 if k%4==0 and not quiet else 0)),t0+k*B/2,.17*(1 if k%2==0 else .7),(-.4 if k%2 else .4),.35)
+    for k in range(2*n): put(marimba(ms[pat[k]]+(12 if k%4==0 and not quiet else 0)),t0+k*B/2,.17*(1 if k%2==0 else .7),(-.4 if k%2 else .4),.35)
     if not quiet:
         for z,g in ((0,1),(.5,.45),(1,.8),(1.5,.6),(2.5,.7),(3,.9),(3.5,.6)):   # strum
-            for j,m in enumerate(ms[:4]): put(pluck(m),t0+z*B+j*.012,.11*g,-.35+.2*j,.2)
-        for z in range(4): put(kick(),t0+z*B,.5,0,.03)
-        for z in (1,3): put(clap(),t0+z*B,.3,.05,.25)
-        for z in range(8): put(hat(z%2),t0+z*B/2,.15 if z%2 else .09,.3,.05)
+            for j,m in enumerate(ms[:4] if z<n else ()): put(pluck(m),t0+z*B+j*.012,.11*g,-.35+.2*j,.2)
+        for z in range(n): put(kick(),t0+z*B,.5,0,.03)
+        for z in range(1,n,2): put(clap(),t0+z*B,.3,.05,.25)
+        for z in range(2*n): put(hat(z%2),t0+z*B/2,.15 if z%2 else .09,.3,.05)
 def score_bright():
     """C major, sunny: lost -> means -> more means -> purpose (5 s) -> inside (5 s) -> decide -> next step -> goal -> follow."""
     A=[0,2.5,5,7.5,12.5,17.5,20,22.5,25]   # scene starts
@@ -146,7 +146,7 @@ def score_colour():
     put(thud(),5*BAR+.625,.75,0,.15); put(clap(),5*BAR+.625,.2,0,.4); put(pop(1.5),5*BAR+.92,.3,0,.3); put(marimba(84),5*BAR+.9375,.35,0,.4)
     for k,m in enumerate((65,69,72,77,81,84)): put(marimba(m,1.4),5*BAR+1.25+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2),5*BAR+1.25+k*.035,.07,.5-.2*k,.7)
 def score_short():
-    """Two bars of suspense in D minor, a riser, then daylight in C major."""
+    """Night in D minor, dawn behind the compass, a riser, then daylight in C major with the X-ray."""
     put(pad([38,45,50],5.05,300),0,.3,0,.35); put(pad([62,65,69],2.6,800),0,.12,-.3,.6); put(pad([61,64,70],2.45,900),BAR,.14,.3,.6)
     for t0,m in ((0,38),(BAR,34)): put(bass(m,2.3),t0,.24,0,.05)
     for k in range(16): put(filt(rg.standard_normal(1100),2600,7500)*np.exp(-np.arange(1100)/130),k*B/2,.32+.03*k,(-.5,.5)[k%2],.35)   # clock
@@ -154,24 +154,35 @@ def score_short():
     for k,m in ((0,74),(1.5,69),(2.5,65),(4,73),(5,70),(5.5,67),(6,64),(6.5,70),(7,73)): put(marimba(m,1.3),k*B+.02,.24,(-.4,.4)[int(k)%2],.75); put(bell(m,2),k*B+.02,.04,(.4,-.4)[int(k)%2],.9)
     for k in range(14): put(pop(1.5+.03*k)*.5,BAR+.12+k*.032,.1,-.5+k*.07,.3)   # maze walls
     put(pop(.9),.02,.2,0,.3); put(pop(.95),BAR+.2,.2,-.2,.3); put(pop(1.1),BAR+.36,.2,.2,.3)
+    # dawn: one warm chord, a climbing line, the needle still searching
+    put(whoosh(.9),5-.45,.4,0,.3); put(thud(),5,.4,0,.3); put(pad([53,60,65,69],2.6,1300),4.98,.24,0,.5); put(bass(41,2.3),5,.26,0,.05)
+    for k,m in enumerate((65,69,72,76,77,81,84,88)): put(marimba(m,1.3),5+k*B/2,.15+.022*k,(-.4,.4)[k%2],.6); put(bell(m+12,1.6),5+k*B/2,.02+.007*k,(.4,-.4)[k%2],.8)
+    for d in (.2,.36): put(pop(1+d),5+d,.2,d-.3,.25)
     t=T(1.45); u=t/1.45; n_=rg.standard_normal(len(t))   # riser, cut dead just before the light
-    put((filt(n_,900,3000)*(1-u)+filt(n_,3000,11000)*u)*u**2.6*np.minimum(1,(1.45-t)/.012),4.98-1.45,.3,0,.15); put(np.sin(2*np.pi*(170*t+190*t**3))*u**2.2*np.minimum(1,(1.45-t)/.012),4.98-1.45,.14,0,.2)
+    put((filt(n_,900,3000)*(1-u)+filt(n_,3000,11000)*u)*u**2.6*np.minimum(1,(1.45-t)/.012),7.48-1.45,.3,0,.15); put(np.sin(2*np.pi*(170*t+190*t**3))*u**2.2*np.minimum(1,(1.45-t)/.012),7.48-1.45,.14,0,.2)
     # daylight
-    A=[5,7.5,10,12.5]; put(thud(),A[0],.95,0,.25); put(clap(),A[0],.3,0,.6)
+    A=[7.5,13.75,16.25,18.75,21.25]; C_=(48,[60,64,67,72,76]); Am=(45,[60,64,67,69,72]); F=(41,[60,65,69,72,77]); G=(43,[59,62,67,71,74])
+    put(thud(),A[0],.95,0,.25); put(clap(),A[0],.3,0,.6)
     for k,m in enumerate((60,64,67,72,76,79,84)): put(marimba(m,1.6),A[0]+k*.028,.3,-.5+.17*k,.5); put(bell(m+12,2.6),A[0]+k*.028,.08,.5-.17*k,.8)
-    for t0,(r,ms) in zip(A,((48,[60,64,67,72,76]),(41,[60,65,69,72,77]),(43,[59,62,67,71,74]),(48,[60,64,67,72,76]))): groove(t0,r,ms)
-    groove(15,48,[60,64,67,72,76],last=True)
+    for t0,c,n in ((7.5,C_,4),(10,Am,4),(12.5,G,2),(A[1],C_,4),(A[2],F,4),(A[3],G,4),(A[4],C_,4)): groove(t0,*c,n=n)
+    groove(23.75,*C_,last=True)
     for x in (BAR,*A[1:]): put(whoosh(),x+.03-.375,.65,0,.2)
     for x in A:
         for k,d in enumerate((.2,.36)): put(pop(1+.18*k),x+d,.2,-.2+.2*k,.2)
-    for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),A[0]+.2+x,.4,.1,.15)   # needle
-    put(bell(84),A[0]+1.25,.16,0,.6); put(bell(88),A[0]+1.4,.1,.2,.6)
-    for k,m in enumerate((65,69,72,77,81)): x=A[1]+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)   # one note per stair
-    put(whoosh(.5),A[2]+.625-.33,.45,.5,.1); put(thud(),A[2]+.625,.8,0,.2)
-    for k,m in enumerate((79,83,86,91,95)): put(bell(m,1.2),A[2]+.66+k*.055,.12,-.5+k*.25,.6)
-    x=A[3]+1.25; put(pop(1.6),x,.5,0,.2); put(clap(),x,.18,0,.4); put(thud(),x,.45,0,.15)   # the tap on play
+    # the film slides over the body, then one note per word, each higher than the last, up to "and more"
+    put(whoosh(.62),A[0]+.4,.5,.5,.15); put(thud(),A[0]+.98,.3,0,.15); put(scan(2.6),A[0]+1,.09,0,.25)
+    for k,m in enumerate((67,72,76,79,84,88)): x=A[0]+1.25+k*B; p=(.45,-.45,.45,-.45,.45,-.45)[k]; g=.44+.045*k; put(marimba(m,1.3),x,g,p,.5); put(marimba(m-12,1),x,.5*g,p,.3); put(bell(m+12,1.8),x,.09+.014*k,p,.7); put(pop(1.2+.12*k),x-.05,.18,p,.2)
+    for k,m in enumerate((91,96,100,103)): put(bell(m,1.6),A[0]+4.375+.07+k*.07,.075,-.5+.33*k,.8)   # stars around the last one
+    # the needle settles, one note per stair, the hit, the tap
+    for t0 in (5,A[1]):
+        for k,x in enumerate(np.cumsum(np.linspace(.05,.17,9))): put(filt(rg.standard_normal(900),2500,7000)*np.exp(-np.arange(900)/110),t0+.2+x,.4,.1,.15)
+    put(bell(84),A[1]+1.25,.16,0,.6); put(bell(88),A[1]+1.4,.1,.2,.6)
+    for k,m in enumerate((65,69,72,77,81)): x=A[2]+.625+k*.3125; put(marimba(m,1),x,.5,.5-.25*k,.4); put(marimba(m-12,.8),x,.22,0,.2)
+    put(whoosh(.5),A[3]+.625-.33,.45,.5,.1); put(thud(),A[3]+.625,.8,0,.2)
+    for k,m in enumerate((79,83,86,91,95)): put(bell(m,1.2),A[3]+.66+k*.055,.12,-.5+k*.25,.6)
+    x=A[4]+1.25; put(pop(1.6),x,.5,0,.2); put(clap(),x,.18,0,.4); put(thud(),x,.45,0,.15)
     for k,m in enumerate((64,67,72,76,79,84)): put(marimba(m,1.4),x+k*.035,.26,-.5+.2*k,.5); put(bell(m+12,2.2),x+k*.035,.07,.5-.2*k,.7)
-    for z,m in ((3,79),(4,84),(4.5,91)): put(marimba(m,1.2),A[3]+z*B,.2,.2,.5); put(pluck(m-12),A[3]+z*B,.2,-.2,.3)
+    for z,m in ((3,79),(4,84),(4.5,91)): put(marimba(m,1.2),A[4]+z*B,.2,.2,.5); put(pluck(m-12),A[4]+z*B,.2,-.2,.3)
 {'xray':score_xray,'bright':score_bright,'short':score_short}.get(MODE,score_colour)()
 ir=rg.standard_normal((int(SR*1.5),2))*np.exp(-np.arange(int(SR*1.5))/SR*4.2)[:,None]; ir=sosfilt(butter(1,[300,6500],'band',fs=SR,output='sos'),ir,axis=0); ir/=np.sqrt((ir**2).sum(0))
 mix=dry+.55*np.c_[fftconvolve(wet[:,0],ir[:,0]),fftconvolve(wet[:,1],ir[:,1])][:len(dry)]
