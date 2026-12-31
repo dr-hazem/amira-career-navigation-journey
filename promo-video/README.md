@@ -7,6 +7,8 @@
 | ملونة | `career-doctor-promo.mp4` | 15 ثانية | The Career Doctor، ابدأ رحلتك |
 | أشعة X-Ray | `xray-promo.mp4` | 21.3 ثانية | تايه في شغلك؟ ثم اللي تحت السطح، ثم نكشف اللي جواك، ثم البوصلة، ثم تابع X-Ray |
 | مبهج (دهبي وكحلي ولبني) | `xray-bright-promo.mp4` | 28.8 ثانية | تايه في شغلك؟ ثم 3 طبقات (الوسائل، طرق الشغل، تحقيق ذاتك)، ثم بكشف لك اللي جواك، ثم عشان تقرر بنفسك، ثم وبساعدك في خطوتك الجاية، ثم توصل لهدفك، ثم تابع X-Ray. الأشعة جوه اللوح بس |
+| قصير (غموض ثم بهجة) | `xray-short-promo.mp4` | 16.3 ثانية | تايه في شغلك؟ وكل الطرق شبه بعض بالليل، ثم النور يفتح مع محتاج بوصلة، ثم خطوة بخطوة، ثم توصل لهدفك، ثم تابع X-Ray |
+| Carousel لينكدإن | `xray-linkedin-carousel.pdf` | 9 صفحات | قصة النسخة المبهجة للقراءة، ومعاها صفحة 5 أسئلة |
 
 المقاس 1080×1920 و30 فريم في الثانية. المشاهد بـThree.js، والحروف العربي بـHarfBuzz، والموسيقى والمؤثرات بـPython.
 
@@ -21,7 +23,7 @@
 | ألوان النسخة الملونة | `NAVY` و`ORANGE` و`moods` في `scene.js` |
 | ألوان الأشعة | دالة `film` في `scene.js` |
 | مكان الكلام وحجمه | سطور `line(...)` في `scene.js` |
-| الموسيقى والمؤثرات | `score_colour` و`score_xray` و`score_bright` في `audio.py` |
+| الموسيقى والمؤثرات | `score_colour` و`score_xray` و`score_bright` و`score_short` في `audio.py` |
 
 المشهد الأساسي 2.5 ثانية، يعني مازورة واحدة على سرعة 96 BPM. في نسخة الأشعة مشهد الإنسان 5 ثواني والأخير 3.75 (`LEN` في `scene.js`).
 
@@ -37,11 +39,13 @@ pip install -r requirements.txt
 bash build.sh        # الملونة
 bash build.sh xray   # الأشعة
 bash build.sh bright # المبهج
+bash build.sh short  # القصير
+bash carousel/build.sh # ملف لينكدإن
 ```
 
 <div dir="rtl">
 
-لو عدّلت حاجة، امسح فولدر `frames-colour` أو `frames-xray` أو `frames-bright` قبل ما تشغّل `build.sh`، لأنه بيكمّل على الفريمات الموجودة.
+لو عدّلت حاجة، امسح فولدر `frames-colour` أو `frames-xray` أو `frames-bright` أو `frames-short` قبل ما تشغّل `build.sh`، لأنه بيكمّل على الفريمات الموجودة.
 
 لصورة سريعة من غير رندر كامل، بعد ما `text.json` يتعمل:
 
